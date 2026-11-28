@@ -9,6 +9,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -121,6 +122,29 @@ class TicketTest extends TestCase
             ->assertSessionHasErrors('ticket');
 
         $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_booking_survives_concurrent_booking_of_the_same_seat(): void
+    {
+        $user = User::factory()->create();
+        $performance = Performance::factory()->create();
+
+        // listener on creation
+        Ticket::creating(function (Ticket $ticket) {
+            // pretend another request just booked $ticket->seat_number
+            DB::table('tickets')->insert([
+                'user_id'        => User::factory()->create()->id,
+                'performance_id' => $ticket->performance_id,
+                'seat_number'    => $ticket->seat_number,
+            ]);
+        });
+
+        // create transaction for conflict
+        $this->actingAs($user)
+            ->post(route('tickets.store', $performance))
+            ->assertRedirect(route('tickets.index'));
+
+        $this->assertDatabaseCount('tickets', 2);
     }
 
     // - Cancellation -
