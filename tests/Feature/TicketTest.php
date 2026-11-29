@@ -127,23 +127,79 @@ class TicketTest extends TestCase
 
     public function test_booking_survives_concurrent_booking_of_the_same_seat(): void
     {
-        $user = User::factory()->create();
+        $lateUser = User::factory()->create();
+        $earlyUser = User::factory()->create();
         $performance = Performance::factory()->create();
 
         // listener on creation
-        Ticket::creating(function (Ticket $ticket) {
+        Ticket::creating(function (Ticket $ticket) use ($earlyUser) {
+            // only once
+            if ($earlyUser->tickets()->count()) {
+                return;
+            }
+
             // pretend another request just booked $ticket->seat_number
             DB::table('tickets')->insert([
-                'user_id'        => User::factory()->create()->id,
+                'user_id' => $earlyUser->id,
                 'performance_id' => $ticket->performance_id,
-                'seat_number'    => $ticket->seat_number,
+                'seat_number' => $ticket->seat_number,
             ]);
         });
 
-        // create transaction for conflict
-        app(BookingService::class)->book($user, $performance);
+        // simulate a concurrent booking which will have its seat stolen
+        app(BookingService::class)->book($lateUser, $performance);
 
         $this->assertDatabaseCount('tickets', 2);
+        $this->assertDatabaseHas('tickets', ['user_id' => $earlyUser->id, 'seat_number' => 1]);
+        $this->assertDatabaseHas('tickets', ['user_id' => $lateUser->id, 'seat_number' => 2]);
+    }
+
+    public function test_booking_fails_gracefully_when_every_attempt_collides(): void
+    {
+        $lateUser = User::factory()->create();
+        $earlyUser = User::factory()->create();
+        $performance = Performance::factory()->create(['capacity' => 10]);
+
+        // listener on creation
+        Ticket::creating(function (Ticket $ticket) use ($earlyUser) {
+            // pretend another request just booked $ticket->seat_number
+            DB::table('tickets')->insert([
+                'user_id' => $earlyUser->id,
+                'performance_id' => $ticket->performance_id,
+                'seat_number' => $ticket->seat_number,
+            ]);
+        });
+
+        // simulate a concurrent booking which will have its seat stolen every time
+        $this->actingAs($lateUser)
+            ->post(route('tickets.store', $performance))
+            ->assertSessionHasErrors(['ticket' => 'Il posto è stato appena prenotato da un altro utente. Si prega di riprovare la prenotazione.']);
+
+        $this->assertDatabaseCount('tickets', 1);
+        $this->assertDatabaseMissing('tickets', ['user_id' => $lateUser->id]);
+    }
+
+    public function test_booking_fails_gracefully_when_collision_on_last_free_seat(): void
+    {
+        $lateUser = User::factory()->create();
+        $earlyUser = User::factory()->create();
+        $performance = Performance::factory()->create(['capacity' => 1]);
+
+        // listener on creation
+        Ticket::creating(function (Ticket $ticket) use ($earlyUser) {
+            // pretend another request just booked $ticket->seat_number
+            DB::table('tickets')->insert([
+                'user_id' => $earlyUser->id,
+                'performance_id' => $ticket->performance_id,
+                'seat_number' => $ticket->seat_number,
+            ]);
+        });
+
+        $this->actingAs($lateUser)
+            ->post(route('tickets.store', $performance))
+            ->assertSessionHasErrors(['ticket' => 'Sono esauriti i posti disponibili per questa esibizione.']);
+
+        $this->assertDatabaseCount('tickets', 1);
     }
 
     // - Cancellation -

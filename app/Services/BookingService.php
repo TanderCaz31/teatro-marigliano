@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Performance;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class BookingService
 {
@@ -16,16 +18,28 @@ class BookingService
             throw ValidationException::withMessages(['ticket' => "L'esibizione selezionata è già incominciata."]);
         }
 
-        $freeSeat = $this->firstFreeSeat($performance);
+        // Accounting for concurrency conflicts
+        try {
+            return retry(
+                times: 5,
+                callback: function () use ($user, $performance) {
+                    $freeSeat = $this->firstFreeSeat($performance);
 
-        if ($freeSeat === null) {
-            throw ValidationException::withMessages(['ticket' => 'Sono esauriti i posti disponibili per questa esibizione.']);
+                    if ($freeSeat === null) {
+                        throw ValidationException::withMessages(['ticket' => 'Sono esauriti i posti disponibili per questa esibizione.']);
+                    }
+
+                    return $user->tickets()->create([
+                        'performance_id' => $performance->id,
+                        'seat_number' => $freeSeat,
+                    ]);
+                },
+                sleepMilliseconds: 20,
+                when: fn (Throwable $e) => $e instanceof UniqueConstraintViolationException
+            );
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['ticket' => 'Il posto è stato appena prenotato da un altro utente. Si prega di riprovare la prenotazione.']);
         }
-
-        return $user->tickets()->create([
-            'performance_id' => $performance->id,
-            'seat_number' => $freeSeat,
-        ]);
     }
 
     // Goes through all the seats and returns the first available one
