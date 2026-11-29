@@ -8,6 +8,7 @@ use App\Models\Show;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Venue;
+use App\Services\BookingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -140,9 +141,7 @@ class TicketTest extends TestCase
         });
 
         // create transaction for conflict
-        $this->actingAs($user)
-            ->post(route('tickets.store', $performance))
-            ->assertRedirect(route('tickets.index'));
+        app(BookingService::class)->book($user, $performance);
 
         $this->assertDatabaseCount('tickets', 2);
     }
