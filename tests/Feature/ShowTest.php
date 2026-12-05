@@ -150,7 +150,7 @@ class ShowTest extends TestCase
 
         $response->assertStatus(302);
         $response->assertSessionHasErrors($field);
-        $this->assertDatabaseMissing('shows', [$field => $value]);
+        $this->assertDatabaseHas('shows', ['id' => $show->id, $field => $show->$field]);
     }
 
     // - Authorization -

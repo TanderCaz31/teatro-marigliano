@@ -6,8 +6,7 @@ SAIL := ./vendor/bin/sail
 install: # Serie di comandi che servono per installare cio che è necessario per l'applicazione
 	docker run --rm -v "$(CURDIR)":/opt -w /opt laravelsail/php84-composer:latest composer install
 	cp -n .env.example .env
-	touch database/database.sqlite
-	$(SAIL) up -d
+	$(SAIL) up -d --wait
 	$(SAIL) artisan key:generate
 	$(SAIL) artisan migrate --seed
 	$(SAIL) npm install
