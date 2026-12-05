@@ -11,6 +11,8 @@ use Throwable;
 
 class BookingService
 {
+    public const MAX_ATTEMPTS = 5;
+
     // Assigns the lowest free seat, excluding past or sold-out performances
     public function book(User $user, Performance $performance): Ticket
     {
@@ -21,8 +23,8 @@ class BookingService
         // Accounting for concurrency conflicts
         try {
             return retry(
-                times: 5,
-                callback: function () use ($user, $performance) {
+                times: self::MAX_ATTEMPTS,
+                callback: function () use ($user, $performance): Ticket {
                     $freeSeat = $this->firstFreeSeat($performance);
 
                     if ($freeSeat === null) {

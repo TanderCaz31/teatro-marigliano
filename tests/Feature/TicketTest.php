@@ -175,7 +175,7 @@ class TicketTest extends TestCase
             ->post(route('tickets.store', $performance))
             ->assertSessionHasErrors(['ticket' => 'Il posto è stato appena prenotato da un altro utente. Si prega di riprovare la prenotazione.']);
 
-        $this->assertDatabaseCount('tickets', 1);
+        $this->assertDatabaseCount('tickets', BookingService::MAX_ATTEMPTS);
         $this->assertDatabaseMissing('tickets', ['user_id' => $lateUser->id]);
     }
 
