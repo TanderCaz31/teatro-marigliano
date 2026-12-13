@@ -1,9 +1,9 @@
 
 SAIL := ./vendor/bin/sail
 
-.PHONY: install up down dev build test migrate freshseed routes sail tinker
+.PHONY: install up down dev build test migrate freshseed routes tinker
 
-install: # Serie di comandi che servono per installare cio che è necessario per l'applicazione
+install: # Series of commands which install what is necessary for the application
 	docker run --rm -v "$(CURDIR)":/opt -w /opt laravelsail/php84-composer:latest composer install
 	cp -n .env.example .env
 	$(SAIL) up -d --wait
@@ -13,7 +13,7 @@ install: # Serie di comandi che servono per installare cio che è necessario per
 	$(SAIL) npm run build
 
 up:
-	$(SAIL) up -d
+	$(SAIL) up -d --wait
 
 down:
 	$(SAIL) down
@@ -30,11 +30,11 @@ test:
 migrate:
 	$(SAIL) artisan migrate
 
-freshseed: # Svuota e riempi le tabelle
+freshseed: # Empties and repopulates tables
 	$(SAIL) artisan migrate:fresh --seed
 
-routes: # Mostra tutte le route configurate nell'applicazione
+routes: # Show all routes within the application
 	$(SAIL) artisan route:list
 
-tinker: # Entra in ambiente tinker
+tinker:
 	$(SAIL) artisan tinker
