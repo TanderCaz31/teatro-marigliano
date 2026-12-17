@@ -37,14 +37,14 @@ class TicketBooked extends Notification
         $performance = $this->ticket->performance;
 
         return (new MailMessage)
-            ->subject('Prenotazione confermata: '.$performance->show->title)
-            ->greeting("Salve $notifiable->name,")
-            ->line("La tua prenotazione per \"{$performance->show->title}\" è confermata.")
-            ->line('Data: '.$performance->starts_at->translatedFormat('d F Y, H:i'))
-            ->line('Sala: '.$performance->venue->name)
-            ->line('Posto: '.$this->ticket->seat_code)
-            ->line('Non ci sarà bisogno di portare una conferma cartacea della prenotazione il giorno dell\'esibizione.')
-            ->action('I miei biglietti', route('tickets.index'))
-            ->salutation('Grazie per la prenotazione, Teatro Marigliano');
+            ->subject(__('Teatro Marigliano - Booking confirmed for :title', ['title' => $performance->show->title]))
+            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->line(__('Your booking for :title has been confirmed.', ['title' => $performance->show->title]))
+            ->line(__('Date: :date', ['date' => $performance->starts_at->translatedFormat('d F Y, H:i')]))
+            ->line(__('Venue: :venue', ['venue' => $performance->venue->name]))
+            ->line(__('Seat: :seat', ['seat' => $this->ticket->seat_code]))
+            ->line(__('Thanks to our online ticketing system, there is no need to bring a paper ticket on the day of the performance.'))
+            ->action(__('My tickets'), route('tickets.index'))
+            ->salutation(__('Thank you for your booking, Teatro Marigliano'));
     }
 }

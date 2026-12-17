@@ -40,6 +40,14 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit');
     }
 
+    public function updateLocale(Request $request, string $locale): RedirectResponse
+    {
+        $request->user()->locale = $locale;
+        $request->user()->save();
+
+        return back();
+    }
+
     /**
      * Delete the user's account.
      */

@@ -15,7 +15,7 @@ class BookingService
     public function book(User $user, Performance $performance): Ticket
     {
         if ($performance->starts_at->isPast()) {
-            throw ValidationException::withMessages(['ticket' => "L'esibizione selezionata è già incominciata."]);
+            throw ValidationException::withMessages(['ticket' => __('The chosen performance has already started.')]);
         }
 
         try {
@@ -25,7 +25,7 @@ class BookingService
                 $freeSeat = $this->firstFreeSeat($performance);
 
                 if ($freeSeat === null) {
-                    throw ValidationException::withMessages(['ticket' => 'Sono esauriti i posti disponibili per questa esibizione.']);
+                    throw ValidationException::withMessages(['ticket' => __('Available seats for this performance have run out.')]);
                 }
 
                 return $user->tickets()->create([
@@ -34,7 +34,7 @@ class BookingService
                 ]);
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['ticket' => 'Il posto è stato appena prenotato da un altro utente. Si prega di riprovare la prenotazione.']);
+            throw ValidationException::withMessages(['ticket' => __('This seat has already been booked by another user. Please try again.')]);
         }
     }
 
